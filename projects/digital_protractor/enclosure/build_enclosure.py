@@ -58,16 +58,20 @@ IMU_POST_H = 4.0
 # 590 mAh LiPo, 5.2 x 30 x 40 (Direnc.net listing). Taped to the lid
 BAT_L, BAT_W, BAT_T = 40.0, 30.0, 5.2
 
-# 6x6 tact switch (total height 6 or 7) and SS12D00 slide switch, on the right wall
+# 6x6 tact switch (total height 6 or 7), on the right wall, put in from inside
 TACT = 6.0
 TACT_BODY = 3.5
-TACT_Y = 25.0
+TACT_Y = 26.0
 STEM_D = 3.5
-SLIDE_L, SLIDE_W, SLIDE_BODY = 8.6, 3.7, 3.5
-SLIDE_Y = 12.0
-LEVER_SLOT = (5.0, 2.4)
 SWITCH_D = 9.0                      # depth of both switches
 SWITCH_RECESS = 1.2
+
+# slide switch with ears, measured 2027-01-02. Pushed in from OUTSIDE, ears glued on the wall
+SLIDE_L, SLIDE_W, SLIDE_BODY = 10.66, 5.90, 5.6     # body behind the ears
+SLIDE_EARS = 19.7                   # total length over the ears
+SLIDE_PINS = 4.5                    # room for the solder lugs, estimate
+SLIDE_FIT = 0.2                     # gap per side
+SLIDE_Y = 12.5
 
 # screws: M2 socket head (ISO 4762), cutting their own thread in the plastic
 LID_SCREW, IMU_SCREW = 8.0, 6.0     # lid also takes 6 to 10 long, IMU 5 or 6
@@ -204,10 +208,8 @@ def build_body():
     t, xin = TACT / 2 + 0.15, XR + SWITCH_RECESS
     late.append(box(XR - 0.1, xin, TACT_Y - t, TACT_Y + t, SWITCH_D - t, SWITCH_D + t))
     late.append(cyl(STEM_D / 2 + 0.25, 5, xin - 0.1, TACT_Y, SWITCH_D, V(1, 0, 0)))
-    a, b = SLIDE_L / 2 + 0.15, SLIDE_W / 2 + 0.15
-    late.append(box(XR - 0.1, xin, SLIDE_Y - a, SLIDE_Y + a, SWITCH_D - b, SWITCH_D + b))
-    late.append(box(xin - 0.1, W + 1, SLIDE_Y - LEVER_SLOT[0] / 2, SLIDE_Y + LEVER_SLOT[0] / 2,
-                    SWITCH_D - LEVER_SLOT[1] / 2, SWITCH_D + LEVER_SLOT[1] / 2))
+    a, b = SLIDE_L / 2 + SLIDE_FIT, SLIDE_W / 2 + SLIDE_FIT
+    late.append(box(W - 8.5, W + 1, SLIDE_Y - a, SLIDE_Y + a, SWITCH_D - b, SWITCH_D + b))
     # screw holes
     for x, y in SCREWS:
         late.append(cyl(PILOT_D / 2, PILOT_DEPTH + 1, x, y, BD - PILOT_DEPTH))
@@ -231,13 +233,10 @@ def build_lid():
     f0 = BD - 2.0
     adds += [box(bx0 - RIB, bx0, by0, by1, f0, top), box(bx1, bx1 + RIB, by0 + 6, by1 - 6, f0, top),
              box(bx0 - RIB, bx1 - 4, by0 - RIB, by0, f0, top), box(bx0 - RIB, bx1 - 4, by1, by1 + RIB, f0, top)]
-    # ribs that take the push force of the switches; the legs pass beside them
+    # rib that takes the push force of the button; its legs pass beside it
     x_back = XR + SWITCH_RECESS - 0.2
     rib_d = SWITCH_D - 2.5
     adds.append(box(x_back - TACT_BODY - 7, x_back - TACT_BODY, TACT_Y - 1.4, TACT_Y + 1.4, rib_d, top))
-    for side in (-1, 1):
-        yc = SLIDE_Y + side * (SLIDE_L / 2 - 0.55)
-        adds.append(box(x_back - SLIDE_BODY - 7, x_back - SLIDE_BODY, yc - 0.7, yc + 0.7, rib_d + 0.8, top))
     s = s.multiFuse(adds)
     cuts = []
     for x, y in SCREWS:
@@ -275,9 +274,12 @@ def references():
     x1 = XR + SWITCH_RECESS
     r["zero_button"] = box(x1 - TACT_BODY, x1, TACT_Y - 3, TACT_Y + 3, SWITCH_D - 3, SWITCH_D + 3).fuse(
         cyl(STEM_D / 2, 3.0, x1, TACT_Y, SWITCH_D, V(1, 0, 0)))
-    r["power_switch"] = box(x1 - SLIDE_BODY, x1, SLIDE_Y - SLIDE_L / 2, SLIDE_Y + SLIDE_L / 2,
-                            SWITCH_D - SLIDE_W / 2, SWITCH_D + SLIDE_W / 2).fuse(
-        box(x1, x1 + 4, SLIDE_Y - 2, SLIDE_Y, SWITCH_D - 0.9, SWITCH_D + 0.9))
+    sw = box(W - SLIDE_BODY, W, SLIDE_Y - SLIDE_L / 2, SLIDE_Y + SLIDE_L / 2,
+             SWITCH_D - SLIDE_W / 2, SWITCH_D + SLIDE_W / 2)
+    r["power_switch"] = sw.multiFuse([
+        box(W, W + 0.5, SLIDE_Y - SLIDE_EARS / 2, SLIDE_Y + SLIDE_EARS / 2, SWITCH_D - SLIDE_W / 2, SWITCH_D + SLIDE_W / 2),
+        box(W - SLIDE_BODY - SLIDE_PINS, W - SLIDE_BODY, SLIDE_Y - 4, SLIDE_Y + 4, SWITCH_D - 0.5, SWITCH_D + 0.5),
+        box(W + 0.5, W + 5.5, SLIDE_Y - 4, SLIDE_Y, SWITCH_D - 1.5, SWITCH_D + 1.5)])
     mags = []
     for d in MAG_D:
         mags += [cyl(MAGNET_D / 2, MAGNET_T, x, 0.2, d, V(0, 1, 0)) for x in MAG_BOTTOM_X]

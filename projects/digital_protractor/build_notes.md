@@ -15,19 +15,19 @@ Prices include 20 % KDV, no shipping. Checked 2026-12-30.
 | LSM6DS3 module, 13 x 18 mm | [Motorobit](https://www.motorobit.com/lsm6ds3-ivmeolcer-ve-gyro-sensoru) | 167 TL | yes |
 | TP4056 USB-C charger **with OUT+/OUT-** | [Motorobit](https://www.motorobit.com/tp4056-37v-sarj-devresi-korumali-mod-type-c) | 32 TL | yes |
 
-Small parts, any shop: SS12D00 slide switch, 6x6 mm tact switch (total height 6 or 7 mm), SS14 diode, 4.7k 0603 resistor, 2x 100k, 1x 100 nF, 8 magnets 6 x 3 mm, thin wire.
+Small parts, any shop: 3-pin slide switch with ears, 6x6 mm tact switch (total height 6 or 7 mm), 1N5819 diode, 4.7k 0603 resistor, 2x 100k, 1x 100 nF, 8 magnets 6 x 3 mm, thin wire.
 
 Screws: M2 socket head. 4x M2x8 for the lid (6 to 10 mm also fits), 2x M2x6 for the IMU (5 mm also fits, longer does not), with M2 washers if you have them.
 
-Still missing on 2027-01-02, and what can replace them:
+Parts chosen on 2027-01-02:
 
-| Ref | Part | Substitutes | Needed? |
+| Ref | Part | Notes | Status |
 |---|---|---|---|
-| D1 | SS14 | SS24, SS34, 1N5819. Not 1N4007: it loses too much voltage | **yes, before the battery is connected** |
-| SW1 | SS12D00 slide switch | none for the box (the slot is made for it). For bench tests: a wire you can unplug | yes |
-| SW2 | 6x6 tact switch | for bench tests: the board's own BOOT button (IO9) | yes |
-| R1, R2 | 100k | any equal pair from 47k to 220k | only for the battery level |
-| C1 | 100 nF | 10 nF to 1 uF ceramic | only for the battery level |
+| D1 | 1N5819 | the stripe goes to V5. **Fit it before the battery is connected** | have it |
+| SW1 | slide switch with ears | body 10.66 x 5.90 x 5.6 mm, 19.7 mm over the ears. Goes in from outside, ears glued to the wall | have it |
+| SW2 | 6x6 tact switch | goes in from inside | have it |
+| R1, R2 | 100k | any equal pair from 10k to 220k works. Only for the battery level | **missing**, IO0 stays unconnected |
+| C1 | 100 nF | 10 nF to 1 uF ceramic. Only for the battery level | add together with R1, R2 |
 
 ## Wiring
 
@@ -35,8 +35,8 @@ Still missing on 2027-01-02, and what can replace them:
 |---|---|
 | Battery + / - | charger B+ / B- |
 | Charger OUT+ | slide switch, middle pin |
-| Slide switch, outer pin | SS14 anode (side without the stripe) |
-| SS14 cathode (stripe) | ESP32 V5 |
+| Slide switch, outer pin | 1N5819 anode (side without the stripe) |
+| 1N5819 cathode (stripe) | ESP32 V5 |
 | Charger OUT- | ESP32 GD |
 | ESP32 V3 | IMU VIN and IMU CS |
 | ESP32 GD | IMU GND and IMU SA0 |
@@ -47,8 +47,8 @@ Still missing on 2027-01-02, and what can replace them:
 
 ## Before soldering
 
-- [x] **USB test** (2027-01-02): V5 = 5.15 V with only USB connected, so the SS14 is **required**.
-- [ ] **Low-battery test:** unplug USB, feed V5 straight from the bench supply (4.2 V, 300 mA limit) and go down slowly. Note the voltage where the display or the board stops, then add about 0.3 V for the SS14: that is the lowest usable battery voltage. If it is above about 3.6 V, much of the battery stays unused and the power wiring should change.
+- [x] **USB test** (2027-01-02): V5 = 5.15 V with only USB connected, so the diode D1 is **required**.
+- [ ] **Low-battery test:** unplug USB, feed V5 straight from the bench supply (4.2 V, 300 mA limit) and go down slowly. Note the voltage where the display or the board stops, then add about 0.3 V for D1: that is the lowest usable battery voltage. If it is above about 3.6 V, much of the battery stays unused and the power wiring should change.
 - [ ] **Charge current:** change the charger's 1.2k resistor (usually marked 122, connected to TP4056 pin 2) to 4.7k. That gives about 255 mA instead of 1 A.
 - [ ] **Battery polarity:** check with a multimeter. The charger has no reverse protection you can rely on.
 
@@ -66,7 +66,7 @@ Rebuild after a change: run `build_enclosure.py` as a macro in FreeCAD, or `free
 2. Solder wires to the back of the boards. No pin headers: they don't fit.
 3. Tilt each board in, USB end first, and lower it onto the ledges. Fix with a little hot glue.
 4. Screw down the IMU, chip side towards the lid, so you see the chip and "LSM 6DS3" while the box is open. With the USB ports at the top, VIN is at the top right and the two screw holes are at the bottom.
-5. Glue in the two switches. The lid ribs support them from behind.
+5. Glue in the button from inside; a rib on the lid supports it from behind. Push the slide switch in from outside and glue the ears to the wall. **Thread its wires through the slot before soldering their second end**: with both ends soldered, the switch can no longer be fitted. Keep thin glue away from the slider.
 6. Tape the battery into the lid frame, then close with four screws. Don't pinch the wires.
 
 ## For the firmware
