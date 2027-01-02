@@ -1,6 +1,6 @@
 # Digital protractor: build notes
 
-Last updated 2026-12-30. Wiring: `digital_protractor.kicad_sch` (PDF copy: `digital_protractor_wiring.pdf`). Box: `enclosure/`.
+Last updated 2027-01-02. Wiring: `digital_protractor.kicad_sch` (PDF copy: `digital_protractor_wiring.pdf`). Box: `enclosure/`.
 
 ## Shopping list
 
@@ -15,7 +15,19 @@ Prices include 20 % KDV, no shipping. Checked 2026-12-30.
 | LSM6DS3 module, 13 x 18 mm | [Motorobit](https://www.motorobit.com/lsm6ds3-ivmeolcer-ve-gyro-sensoru) | 167 TL | yes |
 | TP4056 USB-C charger **with OUT+/OUT-** | [Motorobit](https://www.motorobit.com/tp4056-37v-sarj-devresi-korumali-mod-type-c) | 32 TL | yes |
 
-Small parts, any shop: SS12D00 slide switch, 6x6 mm tact switch (total height 6 or 7 mm), SS14 diode, 4.7k 0603 resistor, 2x 100k, 1x 100 nF, 8 magnets 6 x 3 mm, 4x M2.5x8 countersunk screws, 2x M2.5x6 screws, thin wire.
+Small parts, any shop: SS12D00 slide switch, 6x6 mm tact switch (total height 6 or 7 mm), SS14 diode, 4.7k 0603 resistor, 2x 100k, 1x 100 nF, 8 magnets 6 x 3 mm, thin wire.
+
+Screws: M2 socket head. 4x M2x8 for the lid (6 to 10 mm also fits), 2x M2x6 for the IMU (5 mm also fits, longer does not), with M2 washers if you have them.
+
+Still missing on 2027-01-02, and what can replace them:
+
+| Ref | Part | Substitutes | Needed? |
+|---|---|---|---|
+| D1 | SS14 | SS24, SS34, 1N5819. Not 1N4007: it loses too much voltage | **yes, before the battery is connected** |
+| SW1 | SS12D00 slide switch | none for the box (the slot is made for it). For bench tests: a wire you can unplug | yes |
+| SW2 | 6x6 tact switch | for bench tests: the board's own BOOT button (IO9) | yes |
+| R1, R2 | 100k | any equal pair from 47k to 220k | only for the battery level |
+| C1 | 100 nF | 10 nF to 1 uF ceramic | only for the battery level |
 
 ## Wiring
 
@@ -35,18 +47,16 @@ Small parts, any shop: SS12D00 slide switch, 6x6 mm tact switch (total height 6 
 
 ## Before soldering
 
-- [ ] **USB test:** plug only the ESP32 board into USB and measure V5 to GD.
-  - About 4-5 V: the SS14 is required. Without it, USB would push 5 V into the battery.
-  - About 0 V: replace the SS14 with a wire.
-- [ ] **Low-battery test:** feed V5 from the bench supply through the SS14 and go down from 4.2 V. Note where the display or the board stops. The board seems to have its own series diode, so it may stop well above 3.0 V.
+- [x] **USB test** (2027-01-02): V5 = 5.15 V with only USB connected, so the SS14 is **required**.
+- [ ] **Low-battery test:** unplug USB, feed V5 straight from the bench supply (4.2 V, 300 mA limit) and go down slowly. Note the voltage where the display or the board stops, then add about 0.3 V for the SS14: that is the lowest usable battery voltage. If it is above about 3.6 V, much of the battery stays unused and the power wiring should change.
 - [ ] **Charge current:** change the charger's 1.2k resistor (usually marked 122, connected to TP4056 pin 2) to 4.7k. That gives about 255 mA instead of 1 A.
 - [ ] **Battery polarity:** check with a multimeter. The charger has no reverse protection you can rely on.
 
 ## Printing
 
 1. Measure the parts and correct PARAMETERS in `enclosure/build_enclosure.py`. From photos or typical sizes, so check these: charger 17.5 x 28 mm, IMU hole positions, display position, USB-C height.
-2. Print `fit_test.stl` first (front 8 mm). Try both boards, both USB cables, the window and a magnet.
-3. Print `protractor_body.stl` and `protractor_lid.stl` as they are oriented, without supports.
+2. Fit test printed 2027-01-02: the modules fit. The board positions have not changed since.
+3. Print `protractor_body.stl` and `protractor_lid.stl` as they are oriented, without supports. If an M2 screw turns too hard, clear the hole with a 1.6 mm drill.
 
 Rebuild after a change: run `build_enclosure.py` as a macro in FreeCAD, or `freecadcmd build_enclosure.py`.
 
@@ -55,13 +65,14 @@ Rebuild after a change: run `build_enclosure.py` as a macro in FreeCAD, or `free
 1. Sand the bottom and left faces on flat glass, then glue in the magnets slightly below the surface.
 2. Solder wires to the back of the boards. No pin headers: they don't fit.
 3. Tilt each board in, USB end first, and lower it onto the ledges. Fix with a little hot glue.
-4. Screw down the IMU, chip side towards the lid, VIN at the left when you look at the front.
+4. Screw down the IMU, chip side towards the lid, so you see the chip and "LSM 6DS3" while the box is open. With the USB ports at the top, VIN is at the top right and the two screw holes are at the bottom.
 5. Glue in the two switches. The lid ribs support them from behind.
 6. Tape the battery into the lid frame, then close with four screws. Don't pinch the wires.
 
 ## For the firmware
 
+- PlatformIO board: `esp32-c3-devkitm-1`, with `board_build.flash_mode = dio` and the two USB CDC flags (`ARDUINO_USB_MODE=1`, `ARDUINO_USB_CDC_ON_BOOT=1`), otherwise Serial stays silent.
 - I2C on IO5 (SDA) and IO6 (SCL): OLED 0x3C, IMU 0x6A.
-- OLED: 72x40, SSD1306 type. USB is at the top of the box, so the picture probably needs a 180 degree rotation.
+- OLED: 72x40, SSD1306 type. USB is at the top of the box, so the picture needs a 180 degree rotation (U8g2: `U8G2_R2`).
 - IMU axes in the box, seen from the front: +X left, +Y up, +Z to the lid. Standing on its bottom, it should read about +1 g on Y.
 - ZERO button on IO3, internal pull-up, pressed = LOW. Battery on IO0, half voltage.

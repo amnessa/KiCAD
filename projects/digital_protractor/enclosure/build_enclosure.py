@@ -21,11 +21,11 @@ from FreeCAD import Vector as V
 
 # ------------------------------------------------------------------ PARAMETERS
 # box
-W, H, D = 64.0, 48.0, 22.0
+W, H, D = 64.0, 48.0, 23.2
 WALL_MAG = 5.0          # bottom and left wall (hold the magnets)
 WALL = 2.4              # top and right wall
 FRONT = 2.0
-LID_T = 2.4
+LID_T = 3.6             # thick enough to sink the M2 screw heads
 LID_INSET = 0.3         # lid stays inside the reference faces, so it can never touch the workpiece
 
 # magnets
@@ -61,23 +61,25 @@ BAT_L, BAT_W, BAT_T = 40.0, 30.0, 5.2
 # 6x6 tact switch (total height 6 or 7) and SS12D00 slide switch, on the right wall
 TACT = 6.0
 TACT_BODY = 3.5
-TACT_Y = 32.0
+TACT_Y = 25.0
 STEM_D = 3.5
 SLIDE_L, SLIDE_W, SLIDE_BODY = 8.6, 3.7, 3.5
-SLIDE_Y = 16.0
+SLIDE_Y = 12.0
 LEVER_SLOT = (5.0, 2.4)
 SWITCH_D = 9.0                      # depth of both switches
 SWITCH_RECESS = 1.2
 
-# screws: M2.5, 4 x 8 mm for the lid, 2 x 6 mm for the IMU
-PILOT_D = 2.1
-CLEAR_D = 2.9
-HEAD_D = 5.0
+# screws: M2 socket head (ISO 4762), cutting their own thread in the plastic
+LID_SCREW, IMU_SCREW = 8.0, 6.0     # lid also takes 6 to 10 long, IMU 5 or 6
+PILOT_D = 1.7
+PILOT_DEPTH = 10.0                  # lid holes, from the rim of the body
+CLEAR_D = 2.4
+HEAD_D, HEAD_H = 3.8, 2.0
 SCREW_IN = 3.4                      # screw centre from the outer faces
 
 LABELS = True
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-LABEL_H, LABEL_DEPTH = 2.6, 0.4
+LABEL_H, LABEL_DEPTH = 6.0, 1.0     # real height of the capitals
 
 HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
 
@@ -135,11 +137,13 @@ def usb_pocket(x0, x1):
     return Part.Face(Part.makePolygon(p + [p[0]])).extrude(V(x1 - x0, 0, 0))
 
 
-def label(text, xc, yc):
-    wires = [w for ch in Part.makeWireString(text, FONT, LABEL_H, 0) for w in ch]
+def label(text, yc, xc=None, right=None):
+    """Engraved text, centred on xc or ending at right."""
+    cap = Part.makeCompound(Part.makeWireString("H", FONT, 10.0, 0)[0]).BoundBox.YLength
+    wires = [w for ch in Part.makeWireString(text, FONT, LABEL_H * 10.0 / cap, 0) for w in ch]
     f = Part.makeFace(Part.makeCompound(wires), "Part::FaceMakerBullseye")
     b = f.BoundBox
-    f.translate(V(xc - b.Center.x, yc - b.Center.y, -1))
+    f.translate(V(right - b.XMax if xc is None else xc - b.Center.x, yc - b.Center.y, -1))
     return f.extrude(V(0, 0, 1 + LABEL_DEPTH))
 
 
@@ -179,8 +183,8 @@ def build_body():
         adds.append(cyl(2.5, IMU_POST_H + 0.3, IMU_X + hx, IMU_Y + hy, FRONT - 0.3))
 
     cuts = [usb_pocket(ex0, ex1), usb_pocket(tx0, tx1)]
-    # thin skin in front of the charger LEDs
-    glow = box(tx0 + 0.5, tx1 - 0.5, PCB_TOP - 16.0, PCB_TOP - 3.5, 0.8, FRONT + 0.01)
+    # thin skin in front of the two charger LEDs, between the CHARGE and ZERO labels
+    glow = box(tx1 - 5.5, tx1 - 0.5, PCB_TOP - 16.4, PCB_TOP - 8.0, 0.8, FRONT + 0.01)
     s = s.cut(cuts + [glow]).multiFuse(adds)
 
     late = [usb_hole(ESP_X + ESP_W / 2), usb_hole(TP_X + TP_W / 2)]
@@ -206,13 +210,12 @@ def build_body():
                     SWITCH_D - LEVER_SLOT[1] / 2, SWITCH_D + LEVER_SLOT[1] / 2))
     # screw holes
     for x, y in SCREWS:
-        late.append(cyl(PILOT_D / 2, 8.0, x, y, BD - 7.0))
+        late.append(cyl(PILOT_D / 2, PILOT_DEPTH + 1, x, y, BD - PILOT_DEPTH))
     for hx, hy in IMU_HOLES:
         late.append(cyl(PILOT_D / 2, 6.0, IMU_X + hx, IMU_Y + hy, 1.0))
     if LABELS and os.path.exists(FONT):
-        xs = (TP_X + TP_W + FIT + RIB + W) / 2 - 0.5
-        late += [label("ZERO", xs, TACT_Y), label("POWER", xs, SLIDE_Y),
-                 label("CHARGE", TP_X + TP_W / 2, PCB_TOP - 20.5)]
+        late += [label("ZERO", TACT_Y, right=W - 2.5), label("POWER", SLIDE_Y, right=W - 2.5),
+                 label("CHARGE", 42.3, xc=TP_X + TP_W / 2)]
     return single(s.cut(late), "body")
 
 
@@ -239,8 +242,7 @@ def build_lid():
     cuts = []
     for x, y in SCREWS:
         cuts.append(cyl(CLEAR_D / 2, LID_T + 2, x, y, BD - 1))
-        k = (HEAD_D - CLEAR_D) / 2
-        cuts.append(Part.makeCone(CLEAR_D / 2, HEAD_D / 2, k, V(x, y, D - k)))
+        cuts.append(cyl(HEAD_D / 2 + 0.25, HEAD_H + 1.2, x, y, D - HEAD_H - 0.2))
     return single(s.cut(cuts), "lid")
 
 
@@ -281,6 +283,15 @@ def references():
         mags += [cyl(MAGNET_D / 2, MAGNET_T, x, 0.2, d, V(0, 1, 0)) for x in MAG_BOTTOM_X]
         mags += [cyl(MAGNET_D / 2, MAGNET_T, 0.2, y, d, V(1, 0, 0)) for y in MAG_SIDE_Y]
     r["magnets"] = Part.makeCompound(mags)
+    # screws, shank drawn at the thread core so it doesn't count as a collision
+    scr = []
+    for x, y in SCREWS:
+        z = D - HEAD_H - 0.2
+        scr.append(cyl(HEAD_D / 2, HEAD_H, x, y, z).fuse(cyl(0.75, LID_SCREW, x, y, z - LID_SCREW)))
+    for hx, hy in IMU_HOLES:
+        x, y, z = IMU_X + hx, IMU_Y + hy, d0 + PCB_T
+        scr.append(cyl(HEAD_D / 2, HEAD_H, x, y, z).fuse(cyl(0.75, IMU_SCREW, x, y, z - IMU_SCREW)))
+    r["screws"] = Part.makeCompound(scr)
     return r
 
 
