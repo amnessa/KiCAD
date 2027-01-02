@@ -49,13 +49,13 @@ Parts chosen on 2027-01-02:
 
 - [x] **USB test** (2027-01-02): V5 = 5.15 V with only USB connected, so the diode D1 is **required**.
 - [ ] **Low-battery test:** unplug USB, feed V5 straight from the bench supply (4.2 V, 300 mA limit) and go down slowly. Note the voltage where the display or the board stops, then add about 0.3 V for D1: that is the lowest usable battery voltage. If it is above about 3.6 V, much of the battery stays unused and the power wiring should change.
-- [ ] **Charge current:** change the charger's 1.2k resistor (usually marked 122, connected to TP4056 pin 2) to 4.7k. That gives about 255 mA instead of 1 A.
+- [x] **Charge current** (2027-01-02): the charger was replaced with a new board, and its R3 (about 1.2k, sets 1 A) was changed to a 1/4 W 10k. That gives about 130 mA, so a full charge takes roughly 5 to 6 hours. A spare charger board needs the same change before it is used.
 - [ ] **Battery polarity:** check with a multimeter. The charger has no reverse protection you can rely on.
 
 ## Printing
 
-1. Measure the parts and correct PARAMETERS in `enclosure/build_enclosure.py`. From photos or typical sizes, so check these: charger 17.5 x 28 mm, IMU hole positions, display position, USB-C height.
-2. Fit test printed 2027-01-02: the modules fit. The board positions have not changed since.
+1. Measure the parts and correct PARAMETERS in `enclosure/build_enclosure.py`. From photos or typical sizes, so check these: charger width 17.5 mm, IMU hole positions, display position, USB-C height.
+2. Fit test printed 2027-01-02: the modules fit. The charger measured 26.8 mm in a 27.7 mm pocket, so its lower fence moved up 0.5 mm. That leaves about 0.4 mm. The board positions have not changed since.
 3. Print `protractor_body.stl` and `protractor_lid.stl` as they are oriented, without supports. If an M2 screw turns too hard, clear the hole with a 1.6 mm drill.
 
 Rebuild after a change: run `build_enclosure.py` as a macro in FreeCAD, or `freecadcmd build_enclosure.py`.
@@ -76,3 +76,8 @@ Rebuild after a change: run `build_enclosure.py` as a macro in FreeCAD, or `free
 - OLED: 72x40, SSD1306 type. USB is at the top of the box, so the picture needs a 180 degree rotation (U8g2: `U8G2_R2`).
 - IMU axes in the box, seen from the front: +X left, +Y up, +Z to the lid. Standing on its bottom, it should read about +1 g on Y.
 - ZERO button on IO3, internal pull-up, pressed = LOW. Battery on IO0, half voltage.
+- Don't call `Wire.begin()` before `display.begin()`: U8g2 then takes over the two I2C pins and the program hangs. `display.begin()` starts the bus itself.
+
+State on 2027-01-02: `firmware/` shows the rotation around X, Y and Z since power-on or the last ZERO press. Screen (0x3C) and IMU (0x6A, ID 0x69) answer. At rest the angles stayed within 0.2 degrees for 38 s.
+
+Still to do: calibrate the accelerometer. At rest it read 0.947 g in one position and 1.017 g in another, which can mean an error of a few degrees.

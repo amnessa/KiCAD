@@ -39,8 +39,10 @@ ESP_W, ESP_L = 20.45, 24.8
 OLED_FROM_USB_EDGE = 14.8           # USB-side board edge to the middle of the lit area
 WINDOW_W, WINDOW_H = 11.5, 8.0      # lit area is about 9.2 x 5.2
 
-# TP4056 USB-C module: usual size, not from a datasheet. CHECK WITH CALIPERS
-TP_W, TP_L = 17.5, 28.0
+# TP4056 USB-C module. Length measured 2027-01-02, width is the usual size
+TP_W, TP_L = 17.5, 26.8
+TP_GAP = 0.95                       # lower end. The fit test pocket was drawn 28.45 long and measured 27.7,
+                                    # so about 0.4 of play is left in the print. Don't reduce it further blindly
 
 # both boards
 FIT = 0.25                          # gap around each board
@@ -98,6 +100,7 @@ FENCE_D = PCB_D + PCB_T + 0.6
 ESP_X = 2 * SCREW_IN + 0.3
 TP_X = ESP_X + ESP_W + FIT + RIB + FIT
 ESP_Y, TP_Y = PCB_TOP - ESP_L, PCB_TOP - TP_L
+TP_END = TP_Y - TP_GAP              # inner face of the fence below the TP4056
 IMU_X, IMU_Y = ESP_X + 0.1, WALL_MAG + 0.6
 BAT_X, BAT_Y = 9.0, (H - BAT_W) / 2 + 1.5
 OLED = (ESP_X + ESP_W / 2, PCB_TOP - OLED_FROM_USB_EDGE)
@@ -169,7 +172,7 @@ def build_body():
     # ESP32 board: fences and four corner ledges that stay clear of pads and buttons
     ex0, ex1 = ESP_X - FIT, ESP_X + ESP_W + FIT
     adds.append(box(WALL_MAG - 0.3, ex0, ESP_Y - FIT - RIB, YT + 0.3, FRONT - 0.3, FENCE_D))
-    adds.append(box(ex1, ex1 + RIB, TP_Y - FIT - RIB, YT + 0.3, FRONT - 0.3, FENCE_D))     # shared with the TP4056
+    adds.append(box(ex1, ex1 + RIB, TP_END - RIB, YT + 0.3, FRONT - 0.3, FENCE_D))     # shared with the TP4056
     adds.append(box(ex0 - 0.3, ex1 + 0.3, ESP_Y - FIT - RIB, ESP_Y - FIT, FRONT - 0.3, FENCE_D))
     for a, b in ((ex0 - 0.3, ex0 + 4.75), (ex1 - 4.75, ex1 + 0.3)):
         adds.append(box(a, b, PCB_TOP - 1.3, YT + USB_POCKET + 0.2, FRONT - 0.3, PCB_D))
@@ -177,9 +180,9 @@ def build_body():
         adds.append(box(a, b, ESP_Y - FIT - 0.3, ESP_Y + 3.0, FRONT - 0.3, PCB_D))
     # TP4056: fences and two side ledges, kept clear of the LEDs and the corner pads
     tx0, tx1 = TP_X - FIT, TP_X + TP_W + FIT
-    adds.append(box(tx1, tx1 + RIB, TP_Y - FIT - RIB, YT + 0.3, FRONT - 0.3, FENCE_D))
-    adds.append(box(tx0 - 0.3, tx1 + 0.3, TP_Y - FIT - RIB, TP_Y - FIT, FRONT - 0.3, FENCE_D))
-    ledge_y = (TP_Y + 5.0, TP_Y + 12.0)
+    adds.append(box(tx1, tx1 + RIB, TP_END - RIB, YT + 0.3, FRONT - 0.3, FENCE_D))
+    adds.append(box(tx0 - 0.3, tx1 + 0.3, TP_END - RIB, TP_END, FRONT - 0.3, FENCE_D))
+    ledge_y = (PCB_TOP - 23.0, PCB_TOP - 16.0)      # proven by the fit test
     for a, b in ((tx0 - 0.3, tx0 + FIT + 0.9), (tx1 - FIT - 0.9, tx1 + 0.3)):
         adds.append(box(a, b, ledge_y[0], ledge_y[1], 0.6, PCB_D))
     # IMU posts
